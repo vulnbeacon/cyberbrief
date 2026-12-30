@@ -1,0 +1,80 @@
+---
+import { href, MENU_SLUGS, getCategory } from '../lib/site';
+import Logo from './Logo.astro';
+
+interface Props {
+  active?: string;
+}
+const { active = '' } = Astro.props;
+
+const menu = MENU_SLUGS.map((slug) => getCategory(slug));
+---
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <Logo />
+
+    <nav class="nav" aria-label="Main">
+      <a href={href('/')} class:list={[{ active: active === 'home' }]}>Home</a>
+      {
+        menu.map((cat) => (
+          <a
+            href={href(`/category/${cat.slug}/`)}
+            class:list={[{ active: active === cat.slug }]}
+          >
+            {cat.name}
+          </a>
+        ))
+      }
+      <a href={href('/about/')} class:list={[{ active: active === 'about' }]}>About</a>
+    </nav>
+
+    <div class="header-actions">
+      <form class="search-form" action={href('/search/')} method="get" role="search">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"></circle>
+          <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+        <input type="search" name="q" placeholder="Search CVE or topic..." aria-label="Search CyberBrief" />
+      </form>
+
+      <button class="icon-btn theme-toggle" type="button" aria-label="Switch to dark mode" title="Light / dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="2"></circle>
+          <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+
+      <button class="icon-btn menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-menu" id="mobile-menu" hidden>
+    <nav class="wrap" aria-label="Mobile">
+      <a href={href('/')} class:list={[{ active: active === 'home' }]}>Home</a>
+      {
+        menu.map((cat) => (
+          <a
+            href={href(`/category/${cat.slug}/`)}
+            class:list={[{ active: active === cat.slug }]}
+          >
+            {cat.name}
+          </a>
+        ))
+      }
+      <a href={href('/about/')} class:list={[{ active: active === 'about' }]}>About</a>
+      <a href={href('/contact/')} class:list={[{ active: active === 'contact' }]}>Contact</a>
+    </nav>
+    <form class="wrap mobile-search" action={href('/search/')} method="get" role="search">
+      <input type="search" name="q" placeholder="Search CVE or topic..." aria-label="Search CyberBrief" />
+      <button type="submit">Search</button>
+    </form>
+  </div>
+</header>
