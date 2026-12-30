@@ -51,6 +51,7 @@ Repo **Settings → Secrets and variables → Actions → New repository secret*
 | `AI_API_KEY` | Your AI API key |
 | `AI_API_URL` | OpenAI-compatible endpoint (optional, default DeepSeek) |
 | `AI_MODEL` | Model name (optional, default `deepseek-chat`); with Gemini use `gemini-3.5-flash-lite` |
+| `GROQ_API_KEY` | Optional fallback. When the main provider fails or hits its daily limit, the script uses Groq (`llama-3.3-70b-versatile`) instead. |
 | `POLLINATIONS_API_KEY` | Optional. Skips the free image rate limit (about 1 image per 45 s). The script waits and retries without it. |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token (optional) |
 | `TELEGRAM_CHAT_ID` | Your Telegram chat id (optional) |
@@ -77,10 +78,18 @@ Google sometimes retires a model name for new API keys. If the log shows
 the model name written in that error message (or check the list at
 `https://generativelanguage.googleapis.com/v1beta/models`).
 
+**Fallback provider (optional):** get a free API key at
+`https://console.groq.com/keys` and add it as the secret `GROQ_API_KEY`.
+If the main provider fails or its daily limit is used up, `generate.py` switches
+to `https://api.groq.com/openai/v1/chat/completions` with model
+`llama-3.3-70b-versatile` for the rest of the run. You can change it with
+`AI_FALLBACK_MODEL` / `AI_FALLBACK_API_URL`. Without `GROQ_API_KEY`, the script
+only uses the main provider.
+
 ### 3. Run it once by hand
 
 Repo **Actions → Fetch and draft cybersecurity news → Run workflow**.
-A pull request should appear with 1–3 drafts and their thumbnails.
+A pull request should appear with the drafts and their thumbnails.
 
 ## Add a post by hand
 
