@@ -1,0 +1,44 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { SITE_NAME, SITE_TAGLINE, href, formatDate } from '../lib/site';
+
+const posts = (await getCollection('posts'))
+  .filter((p) => p.data.status !== 'hold')
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+---
+
+<Base title={SITE_NAME} description={SITE_TAGLINE}>
+  <section class="hero">
+    <h1>Cybersecurity, made simple.</h1>
+    <p>Daily security news and plain-language guides. No jargon, no fear.</p>
+  </section>
+
+  <p class="section-title">Latest posts</p>
+
+  {
+    posts.length === 0 ? (
+      <div class="empty">No posts yet. Check back soon.</div>
+    ) : (
+      <ul class="post-list">
+        {posts.map((post) => (
+          <li class="post-card">
+            <h2>
+              <a href={href(`/posts/${post.id}/`)}>{post.data.title}</a>
+            </h2>
+            {post.data.summary && <p>{post.data.summary}</p>}
+            <div class="meta">
+              <span>{formatDate(post.data.date)}</span>
+              <span class="tag">Security</span>
+              {post.data.source && (
+                <a href={post.data.source} rel="noopener noreferrer" target="_blank">
+                  Source
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</Base>

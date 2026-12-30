@@ -1,0 +1,38 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { href, formatDate } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+  return posts
+    .filter((p) => p.data.status !== 'hold')
+    .map((post) => ({
+      params: { slug: post.id },
+      props: { post },
+    }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const { title, date, source, summary } = post.data;
+---
+
+<Base title={title} description={summary ?? title}>
+  <article class="article">
+    <h1>{title}</h1>
+    <div class="meta">
+      <span>{formatDate(date)}</span>
+      <span class="tag">Security</span>
+      {source && (
+        <a href={source} rel="noopener noreferrer" target="_blank">Original source</a>
+      )}
+    </div>
+
+    <div class="article-body">
+      <Content />
+    </div>
+
+    <a class="back" href={href('/')}>← Back to all posts</a>
+  </article>
+</Base>

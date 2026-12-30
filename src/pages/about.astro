@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE_NAME } from '../lib/site';
+---
+
+<Base title="About" description={`About ${SITE_NAME}`}>
+  <article class="article">
+    <h1>About {SITE_NAME}</h1>
+    <div class="article-body">
+      <p>
+        {SITE_NAME} publishes daily cybersecurity news and simple guides. We explain what
+        happened, who is affected, and what to do — in plain language.
+      </p>
+      <p>
+        Every story links to its original source, such as CISA advisories or vendor reports.
+        We do not invent facts. If we are wrong, we correct the post.
+      </p>
+      <h2>How this site works</h2>
+      <p>
+        News drafts are collected automatically and reviewed by a human before publishing.
+        The site is open source and built with Astro.
+      </p>
+    </div>
+  </article>
+</Base>
