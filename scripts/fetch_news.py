@@ -89,8 +89,21 @@ def _read_raw(entry) -> str:
     return ""
 
 
-def get_new_items(max_items: int = 3, max_age_days: int = MAX_AGE_DAYS) -> list[dict]:
-    """Return up to max_items trending fresh feed entries. Marks them as seen."""
+def mark_seen(links: list[str]) -> None:
+    """Remember links we already made a draft from."""
+    seen = load_seen()
+    seen.update(links)
+    save_seen(seen)
+
+
+def get_new_items(
+    max_items: int = 3, max_age_days: int = MAX_AGE_DAYS, save: bool = True
+) -> list[dict]:
+    """Return up to max_items trending fresh feed entries.
+
+    Marks the chosen items as seen when save=True. Pass save=False and call
+    mark_seen() later, so failed runs do not lose the items.
+    """
     seen = load_seen()
     now = time.time()
     candidates: list[dict] = []
@@ -160,9 +173,9 @@ def get_new_items(max_items: int = 3, max_age_days: int = MAX_AGE_DAYS) -> list[
                 "source": item["source"],
             }
         )
-        seen.add(item["url"])
 
-    save_seen(seen)
+    if save:
+        mark_seen([it["url"] for it in items])
     return items
 
 
