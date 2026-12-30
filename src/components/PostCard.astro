@@ -1,0 +1,25 @@
+---
+import type { Post } from '../lib/posts';
+import { href, formatDate, getCategory } from '../lib/site';
+
+interface Props {
+  post: Post;
+}
+const { post } = Astro.props;
+const cat = getCategory(post.data.category);
+const url = href(`/posts/${post.id}/`);
+---
+
+<article class="post-card">
+  <a class={`card-cover cat-${cat.slug}`} href={url} tabindex="-1" aria-hidden="true">
+    <span>{cat.name}</span>
+  </a>
+  <div class="card-body">
+    <div class="card-meta">
+      <a class={`cat-chip cat-${cat.slug}`} href={href(`/category/${cat.slug}/`)}>{cat.name}</a>
+      <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+    </div>
+    <h3><a href={url}>{post.data.title}</a></h3>
+    {post.data.summary && <p>{post.data.summary}</p>}
+  </div>
+</article>

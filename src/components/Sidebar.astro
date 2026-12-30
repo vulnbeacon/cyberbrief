@@ -1,0 +1,61 @@
+---
+import { href, CATEGORIES } from '../lib/site';
+import { getLatestCves } from '../lib/cve';
+
+const cves = await getLatestCves(5);
+---
+
+<aside class="sidebar">
+  <section class="side-card">
+    <h2 class="side-title">CVE Watch</h2>
+    <p class="side-sub">Latest known exploited flaws (CISA KEV)</p>
+
+    {
+      cves.length === 0 ? (
+        <p class="side-empty">
+          Live CVE data is not available right now. See the{' '}
+          <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">
+            CISA catalog
+          </a>{' '}
+          directly.
+        </p>
+      ) : (
+        <ul class="cve-list">
+          {cves.map((cve) => (
+            <li class="cve-item">
+              <div class="cve-head">
+                <a
+                  class="cve-id"
+                  href={`https://nvd.nist.gov/vuln/detail/${cve.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {cve.id}
+                </a>
+                <span class:list={['sev', cve.ransomware ? 'sev-high' : 'sev-critical']}>
+                  {cve.ransomware ? 'Ransomware' : 'Exploited'}
+                </span>
+              </div>
+              <p class="cve-product">{cve.product}</p>
+              <p class="cve-name">{cve.name}</p>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <p class="side-foot">Data: CISA Known Exploited Vulnerabilities catalog</p>
+  </section>
+
+  <section class="side-card">
+    <h2 class="side-title">Topics</h2>
+    <ul class="topic-list">
+      {
+        CATEGORIES.map((cat) => (
+          <li>
+            <a href={href(`/category/${cat.slug}/`)}>{cat.name}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</aside>

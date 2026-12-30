@@ -1,0 +1,41 @@
+---
+interface Props {
+  currentPage: number;
+  totalPages: number;
+  basePath: string; // e.g. /category/malware/
+}
+const { currentPage, totalPages, basePath } = Astro.props;
+
+function pageUrl(n: number): string {
+  return n <= 1 ? basePath : `${basePath}${n}/`;
+}
+const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+---
+
+{
+  totalPages > 1 && (
+    <nav class="pagination" aria-label="Pagination">
+      {currentPage > 1 ? (
+        <a class="page-btn" href={pageUrl(currentPage - 1)} rel="prev">← Prev</a>
+      ) : (
+        <span class="page-btn disabled">← Prev</span>
+      )}
+      <span class="page-nums">
+        {pages.map((n) => (
+          <a
+            class:list={['page-num', { active: n === currentPage }]}
+            href={pageUrl(n)}
+            aria-current={n === currentPage ? 'page' : undefined}
+          >
+            {n}
+          </a>
+        ))}
+      </span>
+      {currentPage < totalPages ? (
+        <a class="page-btn" href={pageUrl(currentPage + 1)} rel="next">Next →</a>
+      ) : (
+        <span class="page-btn disabled">Next →</span>
+      )}
+    </nav>
+  )
+}
