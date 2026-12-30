@@ -7,11 +7,21 @@ import { getPublishedPosts, getFeaturedPost } from '../lib/posts';
 
 const posts = await getPublishedPosts();
 const featured = await getFeaturedPost(posts);
-const latest = posts.filter((p) => p.id !== featured?.id).slice(0, 6);
+const latest = posts.filter((p) => p.id !== featured?.id).slice(0, 8);
 const featuredCat = featured ? getCategory(featured.data.category) : null;
+const today = formatDate(new Date());
 ---
 
 <Base title={SITE_NAME} description={SITE_DESC} active="home">
+  <section class="masthead" aria-label="CyberBrief">
+    <div class="masthead-top">
+      <span>Independent security news</span>
+      <span>{today}</span>
+    </div>
+    <a class="masthead-brand" href={href('/')}>Cyber<span>Brief</span></a>
+    <p class="masthead-tag">{SITE_DESC}</p>
+  </section>
+
   {
     !featured ? (
       <div class="empty">No posts yet. Check back soon.</div>
@@ -47,6 +57,7 @@ const featuredCat = featured ? getCategory(featured.data.category) : null;
 
             <div class="featured-foot">
               <span>
+                By CyberBrief Desk ·{' '}
                 <time datetime={featured.data.date.toISOString()}>{formatDate(featured.data.date)}</time>
               </span>
               <a class="btn btn-light" href={href(`/posts/${featured.id}/`)}>
@@ -56,14 +67,14 @@ const featuredCat = featured ? getCategory(featured.data.category) : null;
           </section>
 
           <div class="section-head">
-            <h2>Latest briefs</h2>
+            <h2>Latest stories</h2>
             <a href={href('/search/')}>Browse all</a>
           </div>
 
           {latest.length === 0 ? (
             <div class="empty">More briefs are coming soon.</div>
           ) : (
-            <div class="post-grid">
+            <div class="post-list">
               {latest.map((post) => (
                 <PostCard post={post} />
               ))}

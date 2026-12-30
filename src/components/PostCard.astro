@@ -8,11 +8,18 @@ interface Props {
 const { post } = Astro.props;
 const cat = getCategory(post.data.category);
 const url = href(`/posts/${post.id}/`);
+const shortLabel: Record<string, string> = {
+  vulnerabilities: 'CVE',
+  malware: 'Malware',
+  breaches: 'Breach',
+  guides: 'Guide',
+  news: 'News',
+};
 ---
 
 <article class="post-card">
-  <a class={`card-cover cat-${cat.slug}`} href={url} tabindex="-1" aria-hidden="true">
-    <span>{cat.name}</span>
+  <a class={`card-thumb cat-${cat.slug}`} href={url} tabindex="-1" aria-hidden="true">
+    <span>{shortLabel[cat.slug] ?? cat.name}</span>
   </a>
   <div class="card-body">
     <div class="card-meta">
