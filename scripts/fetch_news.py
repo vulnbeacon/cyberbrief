@@ -1,10 +1,16 @@
 """Fetch fresh cybersecurity news items from RSS feeds.
 
-Keeps a seen.json file in the repo root so the same link is never used twice.
+Picks the most trending fresh items across several feeds and keeps a seen.json
+file in the repo root so the same link is never used twice.
+
+Trending score = hot words in the story + how fresh it is + the same CVE
+appearing in more than one feed.
 """
 
 import json
 import re
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import feedparser
@@ -13,13 +19,41 @@ ROOT = Path(__file__).resolve().parent.parent
 SEEN_FILE = ROOT / "seen.json"
 
 FEEDS = [
-    "https://www.cisa.gov/cybersecurity-advisories/all.xml",
-    "https://feeds.feedburner.com/TheHackersNews",
-    "https://www.bleepingcomputer.com/feed/",
+    ("The Hacker News", "https://feeds.feedburner.com/TheHackersNews"),
+    ("BleepingComputer", "https://www.bleepingcomputer.com/feed/"),
+    ("The Record", "https://therecord.media/feed"),
+    ("Krebs on Security", "https://krebsonsecurity.com/feed/"),
+    ("SecurityWeek", "https://www.securityweek.com/feed/"),
+    ("CISA", "https://www.cisa.gov/cybersecurity-advisories/all.xml"),
 ]
 
 # Skip items older than this many days (0 = no limit)
 MAX_AGE_DAYS = 4
+# How many entries to read from each feed
+MAX_PER_FEED = 15
+
+# Words that usually mean a story matters to many readers right now.
+HOT_WORDS = (
+    "zero-day",
+    "0-day",
+    "cve-",
+    "ransomware",
+    "actively exploited",
+    "exploited",
+    "critical",
+    "breach",
+    "data leak",
+    "hacked",
+    "lockbit",
+    "clop",
+    "phishing",
+    "malware",
+    "backdoor",
+    "patch now",
+    "emergency",
+    "warning",
+)
+CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
 
 
 def load_seen() -> set[str]:
@@ -45,27 +79,30 @@ def clean_text(html: str) -> str:
     return text.strip()
 
 
-def get_new_items(max_items: int = 3, max_age_days: int = MAX_AGE_DAYS) -> list[dict]:
-    """Return up to max_items fresh feed entries. Marks them as seen."""
-    import time
-    from datetime import datetime, timezone
+def _read_raw(entry) -> str:
+    for key in ("content", "summary", "description"):
+        val = getattr(entry, key, None)
+        if isinstance(val, list) and val:
+            return val[0].get("value", "")
+        if isinstance(val, str) and val:
+            return val
+    return ""
 
+
+def get_new_items(max_items: int = 3, max_age_days: int = MAX_AGE_DAYS) -> list[dict]:
+    """Return up to max_items trending fresh feed entries. Marks them as seen."""
     seen = load_seen()
     now = time.time()
-    items: list[dict] = []
+    candidates: list[dict] = []
 
-    for feed_url in FEEDS:
-        if len(items) >= max_items:
-            break
+    for source, feed_url in FEEDS:
         try:
             feed = feedparser.parse(feed_url)
         except Exception as exc:  # noqa: BLE001 - feed errors must not stop the run
             print(f"[warn] feed failed: {feed_url}: {exc}")
             continue
 
-        for entry in getattr(feed, "entries", []):
-            if len(items) >= max_items:
-                break
+        for entry in getattr(feed, "entries", [])[:MAX_PER_FEED]:
             link = getattr(entry, "link", "")
             if not link or link in seen:
                 continue
@@ -74,30 +111,56 @@ def get_new_items(max_items: int = 3, max_age_days: int = MAX_AGE_DAYS) -> list[
             published = getattr(entry, "published_parsed", None) or getattr(
                 entry, "updated_parsed", None
             )
-            if max_age_days and published:
+            age_hours = 48.0
+            if published:
                 published_ts = datetime(*published[:6], tzinfo=timezone.utc).timestamp()
-                if now - published_ts > max_age_days * 86400:
+                age_hours = max(0.0, (now - published_ts) / 3600)
+                if max_age_days and age_hours > max_age_days * 24:
                     seen.add(link)
                     continue
 
-            raw = ""
-            for key in ("content", "summary", "description"):
-                val = getattr(entry, key, None)
-                if isinstance(val, list) and val:
-                    raw = val[0].get("value", "")
-                    break
-                if isinstance(val, str) and val:
-                    raw = val
-                    break
+            title = clean_text(getattr(entry, "title", "") or link)
+            text = clean_text(_read_raw(entry)) or title
 
-            items.append(
+            haystack = (title + " " + text).lower()
+            hot = sum(1 for word in HOT_WORDS if word in haystack)
+            score = hot * 8 - age_hours * 0.6
+
+            candidates.append(
                 {
-                    "title": clean_text(getattr(entry, "title", "") or link),
+                    "title": title,
                     "url": link,
-                    "text": clean_text(raw) or clean_text(getattr(entry, "title", "")),
+                    "text": text,
+                    "source": source,
+                    "score": score,
+                    "cves": {m.upper() for m in CVE_RE.findall(title + " " + text)},
                 }
             )
-            seen.add(link)
+
+    # A CVE that shows up in more than one feed is probably a big story.
+    cve_feeds: dict[str, set[str]] = {}
+    for item in candidates:
+        for cve in item["cves"]:
+            cve_feeds.setdefault(cve, set()).add(item["source"])
+    for item in candidates:
+        if any(len(cve_feeds[cve]) >= 2 for cve in item["cves"]):
+            item["score"] += 15
+
+    candidates.sort(key=lambda c: c["score"], reverse=True)
+
+    items: list[dict] = []
+    for item in candidates:
+        if len(items) >= max_items:
+            break
+        items.append(
+            {
+                "title": item["title"],
+                "url": item["url"],
+                "text": item["text"],
+                "source": item["source"],
+            }
+        )
+        seen.add(item["url"])
 
     save_seen(seen)
     return items
@@ -105,4 +168,4 @@ def get_new_items(max_items: int = 3, max_age_days: int = MAX_AGE_DAYS) -> list[
 
 if __name__ == "__main__":
     for it in get_new_items(max_items=3):
-        print("-", it["title"], "\n ", it["url"], f"({len(it['text'])} chars)")
+        print("- ", it["title"], f"[{it['source']}]", "\n ", it["url"], f"({len(it['text'])} chars)")
