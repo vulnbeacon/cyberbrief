@@ -26,7 +26,11 @@ API_URL = "https://image.pollinations.ai/prompt/"
 API_KEY = os.environ.get("POLLINATIONS_API_KEY", "")
 WIDTH, HEIGHT = 1200, 675
 MIN_BYTES = 15000
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 2
+# How many posts per run may try the AI image. The rest get a fast SVG card.
+AI_LIMIT = int(os.environ.get("THUMBNAIL_AI_LIMIT", "6"))
+_ai_done = 0
+_ai_off = False
 
 STYLE = (
     "Editorial digital illustration for a cybersecurity news site, clean modern "
@@ -115,6 +119,11 @@ def generate_thumbnail(slug: str, title: str, category: str, summary: str = "") 
     if svg.exists() and svg.stat().st_size > 500:
         return f"/thumbs/{slug}.svg"
 
+    global _ai_done, _ai_off
+    if _ai_off or _ai_done >= AI_LIMIT:
+        return make_svg_thumbnail(slug, title, category)
+    _ai_done += 1
+
     prompt = build_prompt(title, category, summary)
     seed = int(hashlib.sha256(slug.encode()).hexdigest()[:8], 16) % 1000000
     params = {"width": WIDTH, "height": HEIGHT, "nologo": "true", "seed": seed}
@@ -146,6 +155,8 @@ def generate_thumbnail(slug: str, title: str, category: str, summary: str = "") 
         if attempt < MAX_ATTEMPTS:
             time.sleep(wait)
 
+    # Stop trying the AI image for the rest of this run, so 30 posts stay quick.
+    _ai_off = True
     print("[warn] AI image failed, using branded SVG card")
     return make_svg_thumbnail(slug, title, category)
 
