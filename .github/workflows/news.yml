@@ -34,7 +34,7 @@ jobs:
           AI_MODEL: ${{ secrets.AI_MODEL }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
-          MAX_ITEMS: "30"
+          MAX_ITEMS: "4"
           THUMBNAIL_AI_LIMIT: "6"
         run: python scripts/generate.py
 

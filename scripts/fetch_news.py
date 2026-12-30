@@ -11,9 +11,11 @@ import json
 import re
 import time
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 
 import feedparser
+import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 SEEN_FILE = ROOT / "seen.json"
@@ -37,6 +39,12 @@ FEEDS = [
 MAX_AGE_DAYS = 3
 # How many entries to read from each feed
 MAX_PER_FEED = 25
+# Limit for the full article page text used as AI source
+FULLTEXT_CHARS = 24000
+BROWSER_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+)
 
 # Words that usually mean a story matters to many readers right now.
 HOT_WORDS = (
@@ -85,6 +93,73 @@ def clean_text(html: str) -> str:
     return text.strip()
 
 
+class _ArticleTextParser(HTMLParser):
+    """Collect readable paragraph blocks from an HTML page."""
+
+    SKIP = {
+        "script", "style", "nav", "header", "footer", "aside", "form",
+        "noscript", "svg", "figure", "iframe", "button", "select",
+    }
+    BLOCK = {"p", "h1", "h2", "h3", "h4", "li", "blockquote", "pre", "br", "tr"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.skip = 0
+        self.buf: list[str] = []
+        self.blocks: list[str] = []
+
+    def flush(self) -> None:
+        text = re.sub(r"\s+", " ", "".join(self.buf)).strip()
+        self.buf = []
+        if len(text) >= 30:
+            self.blocks.append(text)
+
+    def handle_starttag(self, tag, attrs) -> None:
+        if tag in self.SKIP:
+            self.skip += 1
+        elif tag in self.BLOCK and not self.skip:
+            self.flush()
+
+    def handle_endtag(self, tag) -> None:
+        if tag in self.SKIP:
+            self.skip = max(0, self.skip - 1)
+        elif tag in self.BLOCK and not self.skip:
+            self.flush()
+
+    def handle_data(self, data) -> None:
+        if not self.skip:
+            self.buf.append(data)
+
+
+def extract_article_text(html: str) -> str:
+    parser = _ArticleTextParser()
+    try:
+        parser.feed(html)
+        parser.close()
+    except Exception:  # noqa: BLE001 - broken HTML must not stop the run
+        pass
+    parser.flush()
+    return "\n\n".join(parser.blocks)
+
+
+def fetch_full_text(url: str) -> str:
+    """Fetch the article page and return its readable text. Empty string on failure."""
+    try:
+        response = requests.get(
+            url,
+            headers={"User-Agent": BROWSER_UA, "Accept": "text/html,application/xhtml+xml"},
+            timeout=20,
+        )
+        if response.status_code != 200:
+            return ""
+        if "html" not in response.headers.get("Content-Type", "").lower():
+            return ""
+        return extract_article_text(response.text)[:FULLTEXT_CHARS]
+    except Exception as exc:  # noqa: BLE001 - keep the RSS text as fallback
+        print(f"[warn] full text fetch failed: {url}: {exc}")
+        return ""
+
+
 def _read_raw(entry) -> str:
     for key in ("content", "summary", "description"):
         val = getattr(entry, key, None)
@@ -103,7 +178,7 @@ def mark_seen(links: list[str]) -> None:
 
 
 def get_new_items(
-    max_items: int = 30, max_age_days: int = MAX_AGE_DAYS, save: bool = True
+    max_items: int = 4, max_age_days: int = MAX_AGE_DAYS, save: bool = True
 ) -> list[dict]:
     """Return up to max_items trending fresh feed entries.
 
@@ -208,11 +283,18 @@ def get_new_items(
             }
         )
 
+    # RSS feeds often carry only a summary. For the chosen items, fetch the full
+    # article page so the AI has enough technical detail to write a full article.
+    for item in items:
+        full = fetch_full_text(item["url"])
+        if len(full) > len(item["text"]) + 200:
+            item["text"] = full
+
     if save:
         mark_seen([it["url"] for it in items])
     return items
 
 
 if __name__ == "__main__":
-    for it in get_new_items(max_items=30):
+    for it in get_new_items(max_items=4):
         print("- ", it["title"], f"[{it['source']}]", "\n ", it["url"], f"({len(it['text'])} chars)")

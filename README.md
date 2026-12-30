@@ -18,10 +18,14 @@ AI-assisted draft pipeline that opens a pull request for review.
    Infosecurity Magazine), scores them and picks the most trending ones. Old
    links are skipped using `seen.json`. Near-duplicate stories from different
    feeds and promo items (webinars, podcasts) are dropped.
+   For the chosen items, it also fetches the full article page text when the
+   site allows it, so the AI has enough technical detail. If the page blocks
+   the fetch, the RSS text is used.
    The run picks up to `MAX_ITEMS` items; the value is set in `news.yml`
-   (currently 30, so about 25-30 drafts per day).
-3. `scripts/generate.py` asks the AI API for a Markdown article using ONLY the
-   source text (prompt in `scripts/prompts.py`).
+   (currently 4 detailed drafts per day).
+3. `scripts/generate.py` asks the AI API for a detailed Markdown article
+   (about 700-1400 words, with technical details) using ONLY the source text
+   (prompt in `scripts/prompts.py`).
 4. `scripts/make_thumbnail.py` creates an AI thumbnail for each article with
    the free Pollinations image API (no key needed) and saves it to
    `public/thumbs/<slug>.jpg`. Only the first `THUMBNAIL_AI_LIMIT` posts per run
@@ -140,6 +144,6 @@ seen.json               Already-used feed links
 
 ## Costs
 
-Only the AI API calls cost money. Hosting on GitHub Pages is free. One article
-roughly costs $0.01–$0.30 depending on the model. Thumbnails use a free image
-service. If you later add a Pollinations API key, unlimited images are paid.
+Only the AI API calls cost money. Hosting on GitHub Pages is free. One detailed
+article roughly costs $0.01–$0.30 depending on the model. Thumbnails use a free
+image service. If you later add a Pollinations API key, unlimited images are paid.

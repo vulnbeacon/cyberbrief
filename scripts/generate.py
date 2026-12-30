@@ -74,7 +74,7 @@ _primary_off = False
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
 CATEGORY_RE = re.compile(r"^\s*(?:\*\*)?Category(?:\*\*)?\s*:\s*(.+?)\s*$", re.I)
 CATEGORIES = ("Vulnerabilities", "Malware", "Breaches", "Guides", "News")
-MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "30"))
+MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "4"))
 # Small pause between AI calls to stay under requests-per-minute limits.
 PAUSE_SECONDS = float(os.environ.get("AI_PAUSE_SECONDS", "2"))
 
@@ -96,7 +96,13 @@ def cve_ids(text: str) -> set[str]:
 
 
 def call_api(api_url: str, model: str, api_key: str, messages: list[dict]) -> str:
-    payload = {"model": model, "messages": messages, "temperature": 0.2}
+    # Enough output room for a full 700-1400 word article.
+    payload = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0.2,
+        "max_tokens": 4096,
+    }
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
