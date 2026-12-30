@@ -4,6 +4,7 @@ date: 2026-12-30
 status: published
 category: Guides
 featured: true
+image: "/thumbs/2026-12-30-5-signs-of-a-phishing-email.svg"
 tldr:
   - label: "What it is"
     text: "A fake email built to steal logins or data."
