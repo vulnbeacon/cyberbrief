@@ -4,10 +4,9 @@ For each fresh feed item:
   1. Ask the AI to write a Markdown article using ONLY the source text.
   2. Fact-check: every CVE ID the AI wrote must exist in the source text.
      A mismatch marks the post as status: hold (hidden from the site).
-  3. Make a thumbnail (AI image, or a branded SVG card as fallback).
-  4. Write content/posts/<date>-<slug>.md with frontmatter.
+  3. Write content/posts/<date>-<slug>.md with frontmatter.
 
-Env vars: AI_API_KEY (required), AI_API_URL, AI_MODEL, POLLINATIONS_API_KEY (optional)
+Env vars: AI_API_KEY (required), AI_API_URL, AI_MODEL
 """
 
 import os
@@ -18,16 +17,21 @@ from pathlib import Path
 
 import requests
 
-from fetch_news import get_new_items
+from fetch_news import get_new_items, mark_seen
 from make_thumbnail import generate_thumbnail
 from prompts import SYSTEM_PROMPT, build_prompt
 
 ROOT = Path(__file__).resolve().parent.parent
 POSTS_DIR = ROOT / "content" / "posts"
 
-API_URL = os.environ.get("AI_API_URL") or "https://api.deepseek.com/chat/completions"
-MODEL = os.environ.get("AI_MODEL") or "deepseek-chat"
-API_KEY = os.environ.get("AI_API_KEY", "")
+API_URL = (os.environ.get("AI_API_URL") or "https://api.deepseek.com/chat/completions").strip().rstrip("/")
+# Accept a base URL too, e.g. https://api.deepseek.com or https://api.openai.com/v1
+if not API_URL.endswith("/chat/completions") and (
+    API_URL == "https://api.deepseek.com" or API_URL.endswith("/v1")
+):
+    API_URL += "/chat/completions"
+MODEL = (os.environ.get("AI_MODEL") or "deepseek-chat").strip()
+API_KEY = os.environ.get("AI_API_KEY", "").strip()
 
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
 CATEGORY_RE = re.compile(r"^\s*(?:\*\*)?Category(?:\*\*)?\s*:\s*(.+?)\s*$", re.I)
@@ -68,8 +72,16 @@ def ask_ai(title: str, url: str, source_text: str) -> str:
         },
         timeout=180,
     )
-    response.raise_for_status()
-    data = response.json()
+    if response.status_code >= 400:
+        raise RuntimeError(
+            f"AI API HTTP {response.status_code} at {API_URL}: {response.text[:200]}"
+        )
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise RuntimeError(
+            f"AI API returned non-JSON (HTTP {response.status_code}) at {API_URL}: {response.text[:200]!r}"
+        ) from exc
     return data["choices"][0]["message"]["content"].strip()
 
 
@@ -89,7 +101,7 @@ def main() -> int:
 
     POSTS_DIR.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
-    items = get_new_items(max_items=MAX_ITEMS)
+    items = get_new_items(max_items=MAX_ITEMS, save=False)
     print(f"New feed items: {len(items)}")
 
     made = 0
@@ -153,6 +165,7 @@ def main() -> int:
             "---\n\n"
         )
         path.write_text(frontmatter + body + "\n", encoding="utf-8")
+        mark_seen([item["url"]])
         print(f"[{status}] {path.name}")
         made += 1
 
