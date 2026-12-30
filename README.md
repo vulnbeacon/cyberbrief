@@ -12,17 +12,22 @@ AI-assisted draft pipeline that opens a pull request for review.
 
 1. **Every day at 04:00 UTC (09:30 IST)**, GitHub Actions runs
    `.github/workflows/news.yml`.
-2. `scripts/fetch_news.py` pulls fresh items from six RSS feeds (The Hacker
-   News, BleepingComputer, The Record, Krebs on Security, SecurityWeek, CISA),
-   scores them and picks the most trending ones. Old links are skipped using
-   `seen.json`.
+2. `scripts/fetch_news.py` pulls fresh items from 12 RSS feeds (The Hacker
+   News, BleepingComputer, The Record, Krebs on Security, SecurityWeek, CISA,
+   Security Affairs, Dark Reading, Hackread, Cybersecurity News, GBHackers,
+   Infosecurity Magazine), scores them and picks the most trending ones. Old
+   links are skipped using `seen.json`. Near-duplicate stories from different
+   feeds and promo items (webinars, podcasts) are dropped.
+   The run picks up to `MAX_ITEMS` items; the value is set in `news.yml`
+   (currently 30, so about 25-30 drafts per day).
 3. `scripts/generate.py` asks the AI API for a Markdown article using ONLY the
    source text (prompt in `scripts/prompts.py`).
 4. `scripts/make_thumbnail.py` creates an AI thumbnail for each article with
    the free Pollinations image API (no key needed) and saves it to
-   `public/thumbs/<slug>.jpg`. If the image fails, the script makes a branded
-   SVG card with the headline, and the site shows the category tile as the last
-   fallback.
+   `public/thumbs/<slug>.jpg`. Only the first `THUMBNAIL_AI_LIMIT` posts per run
+   (currently 6) try the AI image, because the free image API allows about one
+   image per 45 seconds. The rest get a branded SVG card with the headline right
+   away. The site shows the category tile as the last fallback.
 5. A simple fact-check compares every CVE ID in the AI output with the source
    text. If the AI wrote a CVE ID that is not in the source, the post gets
    `status: hold`.
@@ -45,7 +50,7 @@ Repo **Settings → Secrets and variables → Actions → New repository secret*
 |---|---|
 | `AI_API_KEY` | Your AI API key |
 | `AI_API_URL` | OpenAI-compatible endpoint (optional, default DeepSeek) |
-| `AI_MODEL` | Model name (optional, default `deepseek-chat`) |
+| `AI_MODEL` | Model name (optional, default `deepseek-chat`); with Gemini use `gemini-3.5-flash-lite` |
 | `POLLINATIONS_API_KEY` | Optional. Skips the free image rate limit (about 1 image per 45 s). The script waits and retries without it. |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token (optional) |
 | `TELEGRAM_CHAT_ID` | Your Telegram chat id (optional) |
