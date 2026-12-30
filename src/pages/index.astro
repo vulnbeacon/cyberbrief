@@ -1,44 +1,78 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import { SITE_NAME, SITE_TAGLINE, href, formatDate } from '../lib/site';
+import PostCard from '../components/PostCard.astro';
+import Sidebar from '../components/Sidebar.astro';
+import { SITE_NAME, SITE_DESC, href, formatDate, getCategory } from '../lib/site';
+import { getPublishedPosts, getFeaturedPost } from '../lib/posts';
 
-const posts = (await getCollection('posts'))
-  .filter((p) => p.data.status !== 'hold')
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const posts = await getPublishedPosts();
+const featured = await getFeaturedPost(posts);
+const latest = posts.filter((p) => p.id !== featured?.id).slice(0, 6);
+const featuredCat = featured ? getCategory(featured.data.category) : null;
 ---
 
-<Base title={SITE_NAME} description={SITE_TAGLINE}>
-  <section class="hero">
-    <h1>Cybersecurity, made simple.</h1>
-    <p>Daily security news and plain-language guides. No jargon, no fear.</p>
-  </section>
-
-  <p class="section-title">Latest posts</p>
-
+<Base title={SITE_NAME} description={SITE_DESC} active="home">
   {
-    posts.length === 0 ? (
+    !featured ? (
       <div class="empty">No posts yet. Check back soon.</div>
     ) : (
-      <ul class="post-list">
-        {posts.map((post) => (
-          <li class="post-card">
-            <h2>
-              <a href={href(`/posts/${post.id}/`)}>{post.data.title}</a>
-            </h2>
-            {post.data.summary && <p>{post.data.summary}</p>}
-            <div class="meta">
-              <span>{formatDate(post.data.date)}</span>
-              <span class="tag">Security</span>
-              {post.data.source && (
-                <a href={post.data.source} rel="noopener noreferrer" target="_blank">
-                  Source
+      <div class="layout">
+        <div class="layout-main">
+          <section class="featured" aria-label="Featured story">
+            <div class="featured-badges">
+              <span class="pill pill-featured">Featured</span>
+              {featuredCat && (
+                <a class="pill pill-cat" href={href(`/category/${featuredCat.slug}/`)}>
+                  {featuredCat.name}
                 </a>
               )}
             </div>
-          </li>
-        ))}
-      </ul>
+
+            <h2>
+              <a href={href(`/posts/${featured.id}/`)}>{featured.data.title}</a>
+            </h2>
+
+            {featured.data.summary && <p class="featured-summary">{featured.data.summary}</p>}
+
+            {featured.data.tldr && featured.data.tldr.length > 0 && (
+              <div class="tldr-grid">
+                {featured.data.tldr.map((item) => (
+                  <div class="tldr-box">
+                    <span class="tldr-label">{item.label}</span>
+                    <p>{item.text}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div class="featured-foot">
+              <span>
+                <time datetime={featured.data.date.toISOString()}>{formatDate(featured.data.date)}</time>
+              </span>
+              <a class="btn btn-light" href={href(`/posts/${featured.id}/`)}>
+                Read the brief →
+              </a>
+            </div>
+          </section>
+
+          <div class="section-head">
+            <h2>Latest briefs</h2>
+            <a href={href('/search/')}>Browse all</a>
+          </div>
+
+          {latest.length === 0 ? (
+            <div class="empty">More briefs are coming soon.</div>
+          ) : (
+            <div class="post-grid">
+              {latest.map((post) => (
+                <PostCard post={post} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <Sidebar />
+      </div>
     )
   }
 </Base>
