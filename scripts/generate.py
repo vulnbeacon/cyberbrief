@@ -12,6 +12,7 @@ Env vars: AI_API_KEY (required), AI_API_URL, AI_MODEL
 import os
 import re
 import sys
+import time
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
@@ -55,7 +56,9 @@ API_KEY = os.environ.get("AI_API_KEY", "").strip()
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
 CATEGORY_RE = re.compile(r"^\s*(?:\*\*)?Category(?:\*\*)?\s*:\s*(.+?)\s*$", re.I)
 CATEGORIES = ("Vulnerabilities", "Malware", "Breaches", "Guides", "News")
-MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "3"))
+MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "30"))
+# Small pause between AI calls to stay under requests-per-minute limits.
+PAUSE_SECONDS = float(os.environ.get("AI_PAUSE_SECONDS", "2"))
 
 
 def pick_category(text: str) -> str:
@@ -75,22 +78,27 @@ def cve_ids(text: str) -> set[str]:
 
 
 def ask_ai(title: str, url: str, source_text: str) -> str:
-    response = requests.post(
-        API_URL,
-        headers={
-            "Authorization": f"Bearer {API_KEY}",
-            "Content-Type": "application/json",
-        },
-        json={
-            "model": MODEL,
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": build_prompt(title, url, source_text)},
-            ],
-            "temperature": 0.2,
-        },
-        timeout=180,
-    )
+    payload = {
+        "model": MODEL,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": build_prompt(title, url, source_text)},
+        ],
+        "temperature": 0.2,
+    }
+    headers = {
+        "Authorization": f"Bearer {API_KEY}",
+        "Content-Type": "application/json",
+    }
+    # Free tiers limit requests per minute. Wait and retry on 429 / 5xx.
+    for attempt in range(1, 4):
+        response = requests.post(API_URL, headers=headers, json=payload, timeout=180)
+        if response.status_code in (429, 500, 502, 503, 504) and attempt < 3:
+            wait = 20 * attempt
+            print(f"[warn] AI API HTTP {response.status_code}; retry in {wait}s", file=sys.stderr)
+            time.sleep(wait)
+            continue
+        break
     if response.status_code >= 400:
         raise RuntimeError(
             f"AI API HTTP {response.status_code} at {API_URL}: {response.text[:200]}"
@@ -128,7 +136,9 @@ def main() -> int:
     print(f"New feed items: {len(items)}")
 
     made = 0
-    for item in items:
+    for idx, item in enumerate(items):
+        if idx:
+            time.sleep(PAUSE_SECONDS)
         try:
             article = ask_ai(item["title"], item["url"], item["text"])
         except Exception as exc:  # noqa: BLE001
