@@ -1,0 +1,62 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PostCard from '../../../components/PostCard.astro';
+import Pagination from '../../../components/Pagination.astro';
+import { CATEGORIES, POSTS_PER_PAGE, href } from '../../../lib/site';
+import { getPublishedPosts, type Post } from '../../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return CATEGORIES.flatMap((cat) => {
+    const inCat = posts.filter((p) => p.data.category === cat.name);
+    const totalPages = Math.max(1, Math.ceil(inCat.length / POSTS_PER_PAGE));
+    return Array.from({ length: totalPages }, (_, i) => {
+      const page = i + 1;
+      return {
+        params: { category: cat.slug, page: page === 1 ? undefined : String(page) },
+        props: {
+          category: cat,
+          posts: inCat.slice((page - 1) * POSTS_PER_PAGE, page * POSTS_PER_PAGE),
+          currentPage: page,
+          totalPages,
+        },
+      };
+    });
+  });
+}
+
+interface Props {
+  category: (typeof CATEGORIES)[number];
+  posts: Post[];
+  currentPage: number;
+  totalPages: number;
+}
+
+const { category, posts, currentPage, totalPages } = Astro.props;
+const basePath = href(`/category/${category.slug}/`);
+---
+
+<Base
+  title={currentPage > 1 ? `${category.name} – Page ${currentPage}` : category.name}
+  description={category.description}
+  active={category.slug}
+>
+  <div class="page-head">
+    <h1>{category.name}</h1>
+    <p>{category.description}</p>
+  </div>
+
+  {
+    posts.length === 0 ? (
+      <div class="empty">No posts in this category yet. Check back soon.</div>
+    ) : (
+      <div class="post-grid">
+        {posts.map((post) => (
+          <PostCard post={post} />
+        ))}
+      </div>
+    )
+  }
+
+  <Pagination currentPage={currentPage} totalPages={totalPages} basePath={basePath} />
+</Base>
