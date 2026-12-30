@@ -14,6 +14,7 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlparse
 
 import requests
 
@@ -25,11 +26,29 @@ ROOT = Path(__file__).resolve().parent.parent
 POSTS_DIR = ROOT / "content" / "posts"
 
 API_URL = (os.environ.get("AI_API_URL") or "https://api.deepseek.com/chat/completions").strip().rstrip("/")
-# Accept a base URL too, e.g. https://api.deepseek.com or https://api.openai.com/v1
-if not API_URL.endswith("/chat/completions") and (
-    API_URL == "https://api.deepseek.com" or API_URL.endswith("/v1")
-):
-    API_URL += "/chat/completions"
+
+
+def normalize_api_url(url: str) -> str:
+    """Turn a base URL into a full chat-completions URL.
+
+    Accepts e.g. https://agentrouter.org, https://agentrouter.org/v1,
+    https://api.deepseek.com or a full .../chat/completions URL.
+    """
+    if url.endswith("/chat/completions"):
+        return url
+    host = urlparse(url).netloc.lower()
+    path = urlparse(url).path.rstrip("/")
+    if host in ("agentrouter.org", "ps.air-outer.com") and path in ("", "/v1"):
+        return f"https://{host}/v1/chat/completions"
+    if host == "api.deepseek.com" and path in ("", "/v1"):
+        return "https://api.deepseek.com/chat/completions"
+    # Other OpenAI-compatible APIs: base URLs usually end with /v1 or /v4.
+    if re.search(r"/v\d+$", path):
+        return url + "/chat/completions"
+    return url
+
+
+API_URL = normalize_api_url(API_URL)
 MODEL = (os.environ.get("AI_MODEL") or "deepseek-chat").strip()
 API_KEY = os.environ.get("AI_API_KEY", "").strip()
 
@@ -99,6 +118,7 @@ def main() -> int:
         print("[error] AI_API_KEY is not set", file=sys.stderr)
         return 1
 
+    print(f"AI endpoint: {API_URL} (model: {MODEL})")
     POSTS_DIR.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
     items = get_new_items(max_items=MAX_ITEMS, save=False)
