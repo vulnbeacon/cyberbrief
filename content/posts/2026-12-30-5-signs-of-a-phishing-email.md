@@ -2,6 +2,15 @@
 title: "5 Signs of a Phishing Email (And How to Report It)"
 date: 2026-12-30
 status: published
+category: Guides
+featured: true
+tldr:
+  - label: "What it is"
+    text: "A fake email built to steal logins or data."
+  - label: "Who is at risk"
+    text: "Anyone who uses email."
+  - label: "What to do"
+    text: "Do not click. Report it, then delete it."
 summary: "Phishing emails are the most common way accounts get hacked. Learn the five red flags and what to do when you spot one."
 ---
 
