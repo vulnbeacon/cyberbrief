@@ -7,6 +7,8 @@ For each fresh feed item:
   3. Write content/posts/<date>-<slug>.md with frontmatter.
 
 Env vars: AI_API_KEY (required), AI_API_URL, AI_MODEL
+Optional fallback: GROQ_API_KEY (or AI_FALLBACK_API_KEY), AI_FALLBACK_API_URL,
+AI_FALLBACK_MODEL.
 """
 
 import os
@@ -53,6 +55,22 @@ API_URL = normalize_api_url(API_URL)
 MODEL = (os.environ.get("AI_MODEL") or "deepseek-chat").strip()
 API_KEY = os.environ.get("AI_API_KEY", "").strip()
 
+# Optional second provider, used when the first one fails (for example when the
+# free daily limit is used up). Setting GROQ_API_KEY alone is enough to enable it.
+FALLBACK_API_KEY = (
+    os.environ.get("AI_FALLBACK_API_KEY") or os.environ.get("GROQ_API_KEY") or ""
+).strip()
+FALLBACK_API_URL = (
+    os.environ.get("AI_FALLBACK_API_URL")
+    or ("https://api.groq.com/openai/v1/chat/completions" if FALLBACK_API_KEY else "")
+).strip().rstrip("/")
+FALLBACK_MODEL = (os.environ.get("AI_FALLBACK_MODEL") or "llama-3.3-70b-versatile").strip()
+if FALLBACK_API_URL:
+    FALLBACK_API_URL = normalize_api_url(FALLBACK_API_URL)
+if FALLBACK_API_URL == API_URL and FALLBACK_MODEL == MODEL:
+    FALLBACK_API_KEY = ""  # same provider twice adds nothing
+_primary_off = False
+
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
 CATEGORY_RE = re.compile(r"^\s*(?:\*\*)?Category(?:\*\*)?\s*:\s*(.+?)\s*$", re.I)
 CATEGORIES = ("Vulnerabilities", "Malware", "Breaches", "Guides", "News")
@@ -77,22 +95,15 @@ def cve_ids(text: str) -> set[str]:
     return {m.upper() for m in CVE_RE.findall(text or "")}
 
 
-def ask_ai(title: str, url: str, source_text: str) -> str:
-    payload = {
-        "model": MODEL,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": build_prompt(title, url, source_text)},
-        ],
-        "temperature": 0.2,
-    }
+def call_api(api_url: str, model: str, api_key: str, messages: list[dict]) -> str:
+    payload = {"model": model, "messages": messages, "temperature": 0.2}
     headers = {
-        "Authorization": f"Bearer {API_KEY}",
+        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
     # Free tiers limit requests per minute. Wait and retry on 429 / 5xx.
     for attempt in range(1, 4):
-        response = requests.post(API_URL, headers=headers, json=payload, timeout=180)
+        response = requests.post(api_url, headers=headers, json=payload, timeout=180)
         if response.status_code in (429, 500, 502, 503, 504) and attempt < 3:
             wait = 20 * attempt
             print(f"[warn] AI API HTTP {response.status_code}; retry in {wait}s", file=sys.stderr)
@@ -101,7 +112,7 @@ def ask_ai(title: str, url: str, source_text: str) -> str:
         break
     if response.status_code >= 400:
         raise RuntimeError(
-            f"AI API HTTP {response.status_code} at {API_URL}: {response.text[:200]}"
+            f"AI API HTTP {response.status_code} at {api_url}: {response.text[:200]}"
         )
     try:
         data = response.json()
@@ -110,9 +121,42 @@ def ask_ai(title: str, url: str, source_text: str) -> str:
         if response.text.lstrip().lower().startswith(("<!doctype", "<html")):
             hint = " | Got an HTML page: wrong URL, or this provider blocks GitHub's servers (try another API provider)."
         raise RuntimeError(
-            f"AI API returned non-JSON (HTTP {response.status_code}) at {API_URL}: {response.text[:200]!r}{hint}"
+            f"AI API returned non-JSON (HTTP {response.status_code}) at {api_url}: {response.text[:200]!r}{hint}"
         ) from exc
     return data["choices"][0]["message"]["content"].strip()
+
+
+def ask_ai(title: str, url: str, source_text: str) -> str:
+    """Ask the main provider; if it fails and a fallback is set, use the fallback."""
+    global _primary_off
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": build_prompt(title, url, source_text)},
+    ]
+    errors: list[str] = []
+
+    if not _primary_off:
+        try:
+            return call_api(API_URL, MODEL, API_KEY, messages)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(str(exc))
+            print(f"[warn] main AI failed: {exc}", file=sys.stderr)
+            # Limit/model/key errors will not fix themselves during this run,
+            # so go straight to the fallback for the rest of the run.
+            if FALLBACK_API_KEY and any(
+                code in str(exc) for code in ("HTTP 429", "HTTP 404", "HTTP 401", "HTTP 403")
+            ):
+                _primary_off = True
+
+    if FALLBACK_API_KEY:
+        try:
+            print(f"[warn] using fallback AI ({FALLBACK_MODEL})", file=sys.stderr)
+            return call_api(FALLBACK_API_URL, FALLBACK_MODEL, FALLBACK_API_KEY, messages)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(str(exc))
+            print(f"[warn] fallback AI failed: {exc}", file=sys.stderr)
+
+    raise RuntimeError(" | ".join(errors) or "no AI provider available")
 
 
 def slugify(title: str) -> str:
@@ -130,6 +174,8 @@ def main() -> int:
         return 1
 
     print(f"AI endpoint: {API_URL} (model: {MODEL})")
+    if FALLBACK_API_KEY:
+        print(f"Fallback endpoint: {FALLBACK_API_URL} (model: {FALLBACK_MODEL})")
     POSTS_DIR.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
     items = get_new_items(max_items=MAX_ITEMS, save=False)
