@@ -263,46 +263,6 @@ font-weight: 600;
 font-family: inherit;
 cursor: pointer;
 }
-/* ============ Masthead (home) ============ */
-.masthead {
-text-align: center;
-border-bottom: 3px solid var(--text);
-padding: 6px 0 22px;
-margin-bottom: 28px;
-}
-.masthead-top {
-display: flex;
-justify-content: space-between;
-gap: 12px;
-padding-bottom: 10px;
-margin-bottom: 18px;
-border-bottom: 1px solid var(--border);
-font-size: 0.74rem;
-font-weight: 600;
-letter-spacing: 0.1em;
-text-transform: uppercase;
-color: var(--muted);
-}
-.masthead-brand {
-display: inline-block;
-font-family: var(--font-head);
-font-weight: 700;
-font-size: clamp(2.7rem, 7.5vw, 4.6rem);
-line-height: 1;
-letter-spacing: -0.045em;
-color: var(--text);
-}
-.masthead-brand span {
-color: var(--brand);
-}
-.masthead-brand:hover {
-text-decoration: none;
-}
-.masthead-tag {
-margin: 14px 0 0;
-color: var(--muted);
-font-size: 0.98rem;
-}
 /* ============ Home hero / layout ============ */
 .layout {
 display: grid;
@@ -361,16 +321,18 @@ border: 1px solid rgba(255, 255, 255, 0.18);
 text-decoration: none;
 background: rgba(255, 255, 255, 0.22);
 }
-.featured h2 {
+.featured h1 {
 margin: 0 0 10px;
 color: #fff;
 font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+line-height: 1.2;
+letter-spacing: -0.015em;
 max-width: 640px;
 }
-.featured h2 a {
+.featured h1 a {
 color: #fff;
 }
-.featured h2 a:hover {
+.featured h1 a:hover {
 color: #bfdbfe;
 text-decoration: none;
 }
@@ -1118,13 +1080,6 @@ padding: 20px 0 48px;
 .featured {
 padding: 22px 20px 20px;
 border-radius: 12px;
-}
-.masthead {
-padding: 2px 0 18px;
-margin-bottom: 22px;
-}
-.masthead-top {
-font-size: 0.66rem;
 }
 .tldr-grid {
 grid-template-columns: minmax(0, 1fr);
