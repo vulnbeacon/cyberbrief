@@ -3,6 +3,7 @@ title: "How to Check If Your Password Was Leaked in a Breach"
 date: 2026-12-29
 status: published
 category: Breaches
+image: "/thumbs/2026-12-29-how-to-check-if-your-password-was-leaked.svg"
 summary: "A short guide to check your email and passwords against known data breaches, and what to do if you are affected."
 ---
 
