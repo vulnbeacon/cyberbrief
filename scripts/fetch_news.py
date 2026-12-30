@@ -25,12 +25,18 @@ FEEDS = [
     ("Krebs on Security", "https://krebsonsecurity.com/feed/"),
     ("SecurityWeek", "https://www.securityweek.com/feed/"),
     ("CISA", "https://www.cisa.gov/cybersecurity-advisories/all.xml"),
+    ("Security Affairs", "https://securityaffairs.com/feed"),
+    ("Dark Reading", "https://www.darkreading.com/rss.xml"),
+    ("Hackread", "https://hackread.com/feed/"),
+    ("Cybersecurity News", "https://cybersecuritynews.com/feed/"),
+    ("GBHackers", "https://gbhackers.com/feed/"),
+    ("Infosecurity Magazine", "https://www.infosecurity-magazine.com/rss/news/"),
 ]
 
 # Skip items older than this many days (0 = no limit)
-MAX_AGE_DAYS = 4
+MAX_AGE_DAYS = 3
 # How many entries to read from each feed
-MAX_PER_FEED = 15
+MAX_PER_FEED = 25
 
 # Words that usually mean a story matters to many readers right now.
 HOT_WORDS = (
@@ -97,7 +103,7 @@ def mark_seen(links: list[str]) -> None:
 
 
 def get_new_items(
-    max_items: int = 3, max_age_days: int = MAX_AGE_DAYS, save: bool = True
+    max_items: int = 30, max_age_days: int = MAX_AGE_DAYS, save: bool = True
 ) -> list[dict]:
     """Return up to max_items trending fresh feed entries.
 
@@ -133,6 +139,11 @@ def get_new_items(
                     continue
 
             title = clean_text(getattr(entry, "title", "") or link)
+            low_title = title.lower()
+            if low_title.startswith("[") or any(
+                w in low_title for w in ("webinar", "podcast", "sponsored", "virtual event")
+            ):
+                continue
             text = clean_text(_read_raw(entry)) or title
 
             haystack = (title + " " + text).lower()
@@ -161,10 +172,33 @@ def get_new_items(
 
     candidates.sort(key=lambda c: c["score"], reverse=True)
 
+    # Several feeds often cover the same story with different links.
+    # Skip a candidate whose title shares most key words with an item we already picked.
+    stop = {
+        "the", "and", "for", "with", "from", "that", "this", "into", "over",
+        "after", "amid", "new", "now", "how", "why", "what", "its", "are",
+        "was", "has", "have", "will", "can", "via", "out", "not", "but",
+        "you", "your", "more", "most", "than", "about", "attack", "attacks",
+        "security", "cyber", "hackers", "hacker", "vulnerability",
+    }
+
+    def keywords(title: str) -> set[str]:
+        words = re.findall(r"[a-z0-9]+", title.lower())
+        return {w for w in words if len(w) >= 4 and w not in stop}
+
+    picked_words: list[set[str]] = []
     items: list[dict] = []
     for item in candidates:
         if len(items) >= max_items:
             break
+        words = keywords(item["title"])
+        if words and any(
+            len(words & other) / len(words | other) >= 0.5
+            or (len(words & other) >= 3 and min(len(words), len(other)) >= 4)
+            for other in picked_words
+        ):
+            continue
+        picked_words.append(words)
         items.append(
             {
                 "title": item["title"],
@@ -180,5 +214,5 @@ def get_new_items(
 
 
 if __name__ == "__main__":
-    for it in get_new_items(max_items=3):
+    for it in get_new_items(max_items=30):
         print("- ", it["title"], f"[{it['source']}]", "\n ", it["url"], f"({len(it['text'])} chars)")
