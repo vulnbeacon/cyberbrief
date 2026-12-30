@@ -3,7 +3,7 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PostCard from '../../components/PostCard.astro';
 import Sidebar from '../../components/Sidebar.astro';
-import { href, formatDate, getCategory } from '../../lib/site';
+import { href, absUrl, formatDate, getCategory } from '../../lib/site';
 import { getRelatedPosts } from '../../lib/posts';
 
 export async function getStaticPaths() {
@@ -30,9 +30,37 @@ if (source) {
     sourceHost = '';
   }
 }
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsArticle',
+  headline: title,
+  description: summary ?? title,
+  datePublished: date.toISOString(),
+  dateModified: date.toISOString(),
+  mainEntityOfPage: { '@type': 'WebPage', '@id': absUrl(`/posts/${post.id}/`) },
+  image: [image && !image.toLowerCase().endsWith('.svg') ? absUrl(image) : absUrl('/og-image.png')],
+  articleSection: cat.name,
+  inLanguage: 'en',
+  author: { '@type': 'Organization', name: 'CyberBrief Desk' },
+  publisher: {
+    '@type': 'Organization',
+    name: 'CyberBrief',
+    logo: { '@type': 'ImageObject', url: absUrl('/og-image.png') },
+  },
+};
 ---
 
-<Base title={title} description={summary ?? title} active={cat.slug}>
+<Base
+  title={title}
+  description={summary ?? title}
+  active={cat.slug}
+  image={image}
+  type="article"
+  published={date.toISOString()}
+  modified={date.toISOString()}
+  jsonLd={articleLd}
+>
   <div class="article-layout">
     <article class="article">
       <div class="article-top">
