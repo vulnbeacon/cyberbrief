@@ -3,9 +3,13 @@ import Base from '../layouts/Base.astro';
 import { SITE_NAME } from '../lib/site';
 ---
 
-<Base title="About" description={`About ${SITE_NAME}`}>
-  <article class="article">
-    <h1>About {SITE_NAME}</h1>
+<Base title="About" description={`About ${SITE_NAME}`} active="about">
+  <div class="page-narrow">
+    <div class="page-head">
+      <h1>About {SITE_NAME}</h1>
+      <p>Cybersecurity, made simple.</p>
+    </div>
+
     <div class="article-body">
       <p>
         {SITE_NAME} publishes daily cybersecurity news and simple guides. We explain what
@@ -15,11 +19,20 @@ import { SITE_NAME } from '../lib/site';
         Every story links to its original source, such as CISA advisories or vendor reports.
         We do not invent facts. If we are wrong, we correct the post.
       </p>
+
       <h2>How this site works</h2>
       <p>
         News drafts are collected automatically and reviewed by a human before publishing.
         The site is open source and built with Astro.
       </p>
+
+      <h2>What we cover</h2>
+      <ul>
+        <li><strong>Vulnerabilities</strong> — software bugs and how to patch them.</li>
+        <li><strong>Malware</strong> — ransomware, viruses, and how to stay clean.</li>
+        <li><strong>Breaches</strong> — data leaks and what to do next.</li>
+        <li><strong>Guides</strong> — short, practical safety steps.</li>
+      </ul>
     </div>
-  </article>
+  </div>
 </Base>

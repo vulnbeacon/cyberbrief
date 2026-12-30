@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE_NAME } from '../lib/site';
+---
+
+<Base title="Contact" description={`Contact ${SITE_NAME}`} active="contact">
+  <div class="page-narrow">
+    <div class="page-head">
+      <h1>Contact</h1>
+      <p>Found a mistake? Have a story tip? We want to hear it.</p>
+    </div>
+
+    <div class="article-body">
+      <h2>Report a correction</h2>
+      <p>
+        Accuracy matters. If a post has a wrong fact, a broken link, or missing context, tell us.
+        Open an issue on our GitHub repository and include the post link.
+      </p>
+      <p>
+        <a
+          class="btn"
+          href="https://github.com/vulnbeacon/cyberbrief/issues/new"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open an issue on GitHub
+        </a>
+      </p>
+
+      <h2>Send a news tip</h2>
+      <p>
+        Have a security advisory, a breach report, or a guide idea? Share the original source link
+        in a GitHub issue. We only publish stories that link to a public source.
+      </p>
+
+      <h2>What we do not accept</h2>
+      <ul>
+        <li>Paid guest posts or sponsored links</li>
+        <li>Unverified claims without a public source</li>
+        <li>Requests to remove credit from a source</li>
+      </ul>
+    </div>
+  </div>
+</Base>
