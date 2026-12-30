@@ -70,3 +70,11 @@ export function categoryPath(nameOrSlug: string): string {
 }
 
 export const POSTS_PER_PAGE = 6;
+
+export const SITE_URL = 'https://vulnbeacon.github.io';
+
+/** Full public URL for a site path (handles the /cyberbrief base path). */
+export function absUrl(path: string): string {
+  if (/^https?:\/\//.test(path)) return path;
+  return `${SITE_URL}${href(path)}`;
+}
