@@ -9,19 +9,9 @@ const posts = await getPublishedPosts();
 const featured = await getFeaturedPost(posts);
 const latest = posts.filter((p) => p.id !== featured?.id).slice(0, 8);
 const featuredCat = featured ? getCategory(featured.data.category) : null;
-const today = formatDate(new Date());
 ---
 
 <Base title={SITE_NAME} description={SITE_DESC} active="home">
-  <section class="masthead" aria-label="CyberBrief">
-    <div class="masthead-top">
-      <span>Independent security news</span>
-      <span>{today}</span>
-    </div>
-    <a class="masthead-brand" href={href('/')}>Cyber<span>Brief</span></a>
-    <p class="masthead-tag">{SITE_DESC}</p>
-  </section>
-
   {
     !featured ? (
       <div class="empty">No posts yet. Check back soon.</div>
@@ -38,9 +28,9 @@ const today = formatDate(new Date());
               )}
             </div>
 
-            <h2>
+            <h1>
               <a href={href(`/posts/${featured.id}/`)}>{featured.data.title}</a>
-            </h2>
+            </h1>
 
             {featured.data.summary && <p class="featured-summary">{featured.data.summary}</p>}
 
