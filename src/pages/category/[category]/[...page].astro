@@ -50,7 +50,7 @@ const basePath = href(`/category/${category.slug}/`);
     posts.length === 0 ? (
       <div class="empty">No posts in this category yet. Check back soon.</div>
     ) : (
-      <div class="post-grid">
+      <div class="post-list">
         {posts.map((post) => (
           <PostCard post={post} />
         ))}

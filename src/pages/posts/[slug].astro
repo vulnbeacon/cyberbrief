@@ -39,14 +39,10 @@ if (source) {
         <a class={`cat-chip cat-${cat.slug}`} href={href(`/category/${cat.slug}/`)}>{cat.name}</a>
         <time datetime={date.toISOString()}>{formatDate(date)}</time>
         <span>·</span>
-        <span>CyberBrief</span>
+        <span>By CyberBrief Desk</span>
       </div>
 
       <h1>{title}</h1>
-
-      <div class={`article-cover cat-${cat.slug}`} aria-hidden="true">
-        <span>{cat.name}</span>
-      </div>
 
       <div class="article-body">
         <Content />
@@ -68,8 +64,7 @@ if (source) {
       <div class="share-row">
         <span>Share:</span>
         <a
-          class="pill pill-cat"
-          style="color: var(--text); background: var(--bg-soft); border-color: var(--border);"
+          class="share-link"
           href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -77,8 +72,7 @@ if (source) {
           X / Twitter
         </a>
         <a
-          class="pill pill-cat"
-          style="color: var(--text); background: var(--bg-soft); border-color: var(--border);"
+          class="share-link"
           href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(new URL(href(`/posts/${post.id}/`), Astro.site).toString())}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -101,7 +95,7 @@ if (source) {
         <div class="section-head">
           <h2>Related briefs</h2>
         </div>
-        <div class="post-grid">
+        <div class="post-list">
           {related.map((p) => (
             <PostCard post={p} />
           ))}

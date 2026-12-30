@@ -48,7 +48,9 @@ const { title, description = SITE_DESC, active = '' } = Astro.props;
     <Header active={active} />
 
     <main>
-      <slot />
+      <div class="wrap">
+        <slot />
+      </div>
     </main>
 
     <Footer />
