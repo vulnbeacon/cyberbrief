@@ -98,8 +98,11 @@ def ask_ai(title: str, url: str, source_text: str) -> str:
     try:
         data = response.json()
     except ValueError as exc:
+        hint = ""
+        if response.text.lstrip().lower().startswith(("<!doctype", "<html")):
+            hint = " | Got an HTML page: wrong URL, or this provider blocks GitHub's servers (try another API provider)."
         raise RuntimeError(
-            f"AI API returned non-JSON (HTTP {response.status_code}) at {API_URL}: {response.text[:200]!r}"
+            f"AI API returned non-JSON (HTTP {response.status_code}) at {API_URL}: {response.text[:200]!r}{hint}"
         ) from exc
     return data["choices"][0]["message"]["content"].strip()
 
