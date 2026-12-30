@@ -9,6 +9,11 @@ const posts = defineCollection({
     source: z.string().optional(),
     status: z.string().default('published'),
     summary: z.string().optional(),
+    category: z.enum(['Vulnerabilities', 'Malware', 'Breaches', 'Guides', 'News']).default('News'),
+    featured: z.boolean().default(false),
+    tldr: z
+      .array(z.object({ label: z.string(), text: z.string() }))
+      .optional(),
   }),
 });
 
