@@ -12,17 +12,24 @@ AI-assisted draft pipeline that opens a pull request for review.
 
 1. **Every day at 04:00 UTC (09:30 IST)**, GitHub Actions runs
    `.github/workflows/news.yml`.
-2. `scripts/fetch_news.py` pulls fresh items from CISA, The Hacker News and
-   BleepingComputer RSS feeds. Old links are skipped using `seen.json`.
+2. `scripts/fetch_news.py` pulls fresh items from six RSS feeds (The Hacker
+   News, BleepingComputer, The Record, Krebs on Security, SecurityWeek, CISA),
+   scores them and picks the most trending ones. Old links are skipped using
+   `seen.json`.
 3. `scripts/generate.py` asks the AI API for a Markdown article using ONLY the
    source text (prompt in `scripts/prompts.py`).
-4. A simple fact-check compares every CVE ID in the AI output with the source
+4. `scripts/make_thumbnail.py` creates an AI thumbnail for each article with
+   the free Pollinations image API (no key needed) and saves it to
+   `public/thumbs/<slug>.jpg`. If the image fails, the script makes a branded
+   SVG card with the headline, and the site shows the category tile as the last
+   fallback.
+5. A simple fact-check compares every CVE ID in the AI output with the source
    text. If the AI wrote a CVE ID that is not in the source, the post gets
    `status: hold`.
-5. The workflow opens a **pull request** with the new files.
-6. You read the drafts and press **Merge**. The deploy workflow builds the site
+6. The workflow opens a **pull request** with the new files.
+7. You read the drafts and press **Merge**. The deploy workflow builds the site
    and publishes it to GitHub Pages.
-7. `status: hold` posts are hidden from the site (they are still in the repo).
+8. `status: hold` posts are hidden from the site (they are still in the repo).
 
 ## One-time setup
 
@@ -39,6 +46,7 @@ Repo **Settings → Secrets and variables → Actions → New repository secret*
 | `AI_API_KEY` | Your AI API key |
 | `AI_API_URL` | API endpoint (optional, default `https://api.deepseek.com/chat/completions`) |
 | `AI_MODEL` | Model name (optional, default `deepseek-chat`) |
+| `POLLINATIONS_API_KEY` | Optional. Skips the free image rate limit (about 1 image per 45 s). The script waits and retries without it. |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token (optional) |
 | `TELEGRAM_CHAT_ID` | Your Telegram chat id (optional) |
 
@@ -47,7 +55,7 @@ Telegram is optional. Without it, the job just skips the message.
 ### 3. Run it once by hand
 
 Repo **Actions → Fetch and draft cybersecurity news → Run workflow**.
-A pull request should appear with 1–3 drafts.
+A pull request should appear with 1–3 drafts and their thumbnails.
 
 ## Add a post by hand
 
@@ -59,6 +67,7 @@ title: "My post title"
 date: 2026-12-30
 status: published
 summary: "One line that shows on the home page."
+image: "/thumbs/my-post.jpg"
 source: "https://example.com/original"
 ---
 
@@ -66,6 +75,7 @@ Body in Markdown.
 ```
 
 Commit to `main` (or use the GitHub web editor). The site rebuilds on push.
+If the post has no `image`, the card shows the category tile.
 
 ## Local development
 
@@ -87,8 +97,9 @@ python scripts/generate.py
 
 ```
 content/posts/          Articles (.md) — the site source
+public/thumbs/          AI thumbnails made for the articles
 src/                    Astro site (pages, layout, styles)
-scripts/                News fetch + AI draft generator
+scripts/                News fetch + AI draft + thumbnail generator
 .github/workflows/      news.yml (drafts), deploy.yml (Pages)
 seen.json               Already-used feed links
 ```
@@ -96,4 +107,5 @@ seen.json               Already-used feed links
 ## Costs
 
 Only the AI API calls cost money. Hosting on GitHub Pages is free. One article
-roughly costs $0.01–$0.30 depending on the model.
+roughly costs $0.01–$0.30 depending on the model. Thumbnails use a free image
+service. If you later add a Pollinations API key, unlimited images are paid.
