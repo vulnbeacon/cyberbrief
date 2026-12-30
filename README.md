@@ -44,8 +44,8 @@ Repo **Settings → Secrets and variables → Actions → New repository secret*
 | Secret | Value |
 |---|---|
 | `AI_API_KEY` | Your AI API key |
-| `AI_API_URL` | API endpoint (optional, default `https://api.deepseek.com/chat/completions`) |
-| `AI_MODEL` | Model name (optional, default `deepseek-chat`) |
+| `AI_API_URL` | OpenAI-compatible endpoint (optional, default DeepSeek). For AgentRouter use `https://agentrouter.org/v1` |
+| `AI_MODEL` | Model name (optional, default `deepseek-chat`). For AgentRouter use the exact name from your console, for example `deepseek-v4-flash` |
 | `POLLINATIONS_API_KEY` | Optional. Skips the free image rate limit (about 1 image per 45 s). The script waits and retries without it. |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token (optional) |
 | `TELEGRAM_CHAT_ID` | Your Telegram chat id (optional) |
