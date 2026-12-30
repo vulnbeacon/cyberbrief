@@ -31,6 +31,7 @@ jobs:
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           AI_API_URL: ${{ secrets.AI_API_URL }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
         run: python scripts/generate.py
 
       - name: Open pull request
@@ -47,6 +48,7 @@ jobs:
             Merge this pull request to publish on the site.
           add-paths: |
             content/posts/**
+            public/thumbs/**
             seen.json
 
       - name: Notify Telegram
