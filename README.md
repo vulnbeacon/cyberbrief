@@ -59,13 +59,18 @@ works from GitHub instead:
 
 | Provider | `AI_API_URL` | `AI_MODEL` example |
 |---|---|---|
-| Google Gemini (AI Studio key) | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | `gemini-2.5-flash` |
+| Google Gemini (AI Studio key) | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | `gemini-3.5-flash-lite` |
 | Groq | `https://api.groq.com/openai/v1/chat/completions` | `llama-3.3-70b-versatile` |
 | OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | `deepseek/deepseek-chat-v3-0324:free` |
 | DeepSeek (paid) | `https://api.deepseek.com/chat/completions` | `deepseek-chat` |
 
 Base URLs also work: `scripts/generate.py` adds `/chat/completions` when the
 URL ends with a version path like `/v1`.
+
+Google sometimes retires a model name for new API keys. If the log shows
+`This model models/... is no longer available to new users`, set `AI_MODEL` to
+the model name written in that error message (or check the list at
+`https://generativelanguage.googleapis.com/v1beta/models`).
 
 ### 3. Run it once by hand
 
