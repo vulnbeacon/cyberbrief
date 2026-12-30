@@ -8,6 +8,10 @@ Rules:
 - Use ONLY facts from the input text.
 - Never invent CVE IDs, dates, numbers, or company names.
 - Output valid Markdown only. Start with "# " headline.
+- The second line must be "Category: <name>" where <name> is exactly one of:
+  Vulnerabilities, Malware, Breaches, Guides, News.
+  Pick Vulnerabilities for software flaws/CVEs, Malware for viruses/ransomware,
+  Breaches for data leaks, Guides for how-to/advice, News for everything else.
 - Do not add a code fence around the output.
 """
 
@@ -22,6 +26,7 @@ Source text:
 Write a news article with this exact structure:
 
 # Headline (include the CVE ID or product name if the source has one)
+Category: <Vulnerabilities | Malware | Breaches | Guides | News>
 
 One or two lines that summarize what happened.
 

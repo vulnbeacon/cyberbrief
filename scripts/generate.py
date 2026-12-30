@@ -28,7 +28,21 @@ MODEL = os.environ.get("AI_MODEL") or "deepseek-chat"
 API_KEY = os.environ.get("AI_API_KEY", "")
 
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
+CATEGORY_RE = re.compile(r"^\s*(?:\*\*)?Category(?:\*\*)?\s*:\s*(.+?)\s*$", re.I)
+CATEGORIES = ("Vulnerabilities", "Malware", "Breaches", "Guides", "News")
 MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "3"))
+
+
+def pick_category(text: str) -> str:
+    """Match the AI's Category line to one of the site categories. Default: News."""
+    for line in text.splitlines():
+        m = CATEGORY_RE.match(line)
+        if m:
+            value = m.group(1).strip().strip(".,;*\"'").lower()
+            for name in CATEGORIES:
+                if name.lower() in value:
+                    return name
+    return "News"
 
 
 def cve_ids(text: str) -> set[str]:
@@ -94,9 +108,15 @@ def main() -> int:
             print(f"[hold] Unsupported CVE IDs: {sorted(fake_cves)}")
 
         # First line of the article is the headline. Use it as the post title.
-        first_line = next((ln for ln in article.splitlines() if ln.strip()), item["title"])
-        headline = re.sub(r"^#+\s*", "", first_line).strip() or item["title"]
-        body = "\n".join(article.splitlines()[1:]).strip()
+        lines = article.splitlines()
+        first_idx = next((i for i, ln in enumerate(lines) if ln.strip()), 0)
+        headline = re.sub(r"^#+\s*", "", lines[first_idx].strip()).strip() if lines else item["title"]
+        headline = headline or item["title"]
+        category = pick_category(article)
+        # Drop the headline line and the "Category: ..." line from the body.
+        body = "\n".join(
+            ln for i, ln in enumerate(lines) if i > first_idx and not CATEGORY_RE.match(ln)
+        ).strip()
 
         summary = ""
         for ln in body.splitlines():
@@ -115,7 +135,8 @@ def main() -> int:
             "---\n"
             f'title: "{yaml_safe(headline)}"\n'
             f"date: {today}\n"
-            f"status: {status}\n"
+            f'status: {status}\n'
+            f'category: {category}\n'
             f'summary: "{yaml_safe(summary)[:200]}"\n'
             f"source: \"{item['url']}\"\n"
             "---\n\n"
