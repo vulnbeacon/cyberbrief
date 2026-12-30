@@ -1,0 +1,65 @@
+name: Fetch and draft cybersecurity news
+
+on:
+  schedule:
+    - cron: "0 4 * * *" # 09:30 IST every day
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: news-drafts
+  cancel-in-progress: false
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python deps
+        run: pip install feedparser requests
+
+      - name: Generate drafts
+        env:
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_API_URL: ${{ secrets.AI_API_URL }}
+          AI_MODEL: ${{ secrets.AI_MODEL }}
+        run: python scripts/generate.py
+
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: news-drafts/${{ github.run_number }}
+          base: main
+          title: "News drafts: ${{ github.run_number }}"
+          commit-message: "Add cybersecurity news drafts"
+          body: |
+            New drafts were generated. Check them here:
+            - `status: hold` = CVE mismatch, check before publishing
+            - `status: published` = looked good, ready to merge
+            Merge this pull request to publish on the site.
+          add-paths: |
+            content/posts/**
+            seen.json
+
+      - name: Notify Telegram
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets not set, skipping"
+            exit 0
+          fi
+          STATUS="${{ job.status }}"
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d chat_id="${TELEGRAM_CHAT_ID}" \
+            -d text="CyberBrief news job: ${STATUS}. Check the pull request on GitHub."

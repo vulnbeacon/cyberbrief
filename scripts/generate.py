@@ -1,0 +1,132 @@
+"""Generate cybersecurity news drafts with an AI API.
+
+For each fresh feed item:
+  1. Ask the AI to write a Markdown article using ONLY the source text.
+  2. Fact-check: every CVE ID the AI wrote must exist in the source text.
+     A mismatch marks the post as status: hold (hidden from the site).
+  3. Write content/posts/<date>-<slug>.md with frontmatter.
+
+Env vars: AI_API_KEY (required), AI_API_URL, AI_MODEL
+"""
+
+import os
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+import requests
+
+from fetch_news import get_new_items
+from prompts import SYSTEM_PROMPT, build_prompt
+
+ROOT = Path(__file__).resolve().parent.parent
+POSTS_DIR = ROOT / "content" / "posts"
+
+API_URL = os.environ.get("AI_API_URL") or "https://api.deepseek.com/chat/completions"
+MODEL = os.environ.get("AI_MODEL") or "deepseek-chat"
+API_KEY = os.environ.get("AI_API_KEY", "")
+
+CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
+MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "3"))
+
+
+def cve_ids(text: str) -> set[str]:
+    return {m.upper() for m in CVE_RE.findall(text or "")}
+
+
+def ask_ai(title: str, url: str, source_text: str) -> str:
+    response = requests.post(
+        API_URL,
+        headers={
+            "Authorization": f"Bearer {API_KEY}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "model": MODEL,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": build_prompt(title, url, source_text)},
+            ],
+            "temperature": 0.2,
+        },
+        timeout=180,
+    )
+    response.raise_for_status()
+    data = response.json()
+    return data["choices"][0]["message"]["content"].strip()
+
+
+def slugify(title: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    return slug[:70].rstrip("-") or "post"
+
+
+def yaml_safe(text: str) -> str:
+    return text.replace('"', "'").replace("\n", " ").strip()
+
+
+def main() -> int:
+    if not API_KEY:
+        print("[error] AI_API_KEY is not set", file=sys.stderr)
+        return 1
+
+    POSTS_DIR.mkdir(parents=True, exist_ok=True)
+    today = date.today().isoformat()
+    items = get_new_items(max_items=MAX_ITEMS)
+    print(f"New feed items: {len(items)}")
+
+    made = 0
+    for item in items:
+        try:
+            article = ask_ai(item["title"], item["url"], item["text"])
+        except Exception as exc:  # noqa: BLE001
+            print(f"[error] AI call failed for {item['url']}: {exc}", file=sys.stderr)
+            continue
+
+        # Drop a wrapping code fence if the model added one
+        article = re.sub(r"^```(?:markdown|md)?\s*\n", "", article)
+        article = re.sub(r"\n```\s*$", "", article).strip()
+
+        fake_cves = cve_ids(article) - cve_ids(item["text"]) - cve_ids(item["title"])
+        status = "hold" if fake_cves else "published"
+        if fake_cves:
+            print(f"[hold] Unsupported CVE IDs: {sorted(fake_cves)}")
+
+        # First line of the article is the headline. Use it as the post title.
+        first_line = next((ln for ln in article.splitlines() if ln.strip()), item["title"])
+        headline = re.sub(r"^#+\s*", "", first_line).strip() or item["title"]
+        body = "\n".join(article.splitlines()[1:]).strip()
+
+        summary = ""
+        for ln in body.splitlines():
+            if ln.strip() and not ln.startswith("#"):
+                summary = ln.strip()
+                break
+
+        filename = f"{today}-{slugify(headline)}.md"
+        path = POSTS_DIR / filename
+        n = 2
+        while path.exists():
+            path = POSTS_DIR / f"{today}-{slugify(headline)}-{n}.md"
+            n += 1
+
+        frontmatter = (
+            "---\n"
+            f'title: "{yaml_safe(headline)}"\n'
+            f"date: {today}\n"
+            f"status: {status}\n"
+            f'summary: "{yaml_safe(summary)[:200]}"\n'
+            f"source: \"{item['url']}\"\n"
+            "---\n\n"
+        )
+        path.write_text(frontmatter + body + "\n", encoding="utf-8")
+        print(f"[{status}] {path.name}")
+        made += 1
+
+    print(f"Done. Drafts written: {made}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
