@@ -2,16 +2,30 @@
 import Base from '../layouts/Base.astro';
 import PostCard from '../components/PostCard.astro';
 import Sidebar from '../components/Sidebar.astro';
-import { SITE_NAME, SITE_DESC, href, formatDate, getCategory } from '../lib/site';
+import { SITE_NAME, SITE_DESC, href, absUrl, formatDate, getCategory } from '../lib/site';
 import { getPublishedPosts, getFeaturedPost } from '../lib/posts';
 
 const posts = await getPublishedPosts();
 const featured = await getFeaturedPost(posts);
 const latest = posts.filter((p) => p.id !== featured?.id).slice(0, 8);
 const featuredCat = featured ? getCategory(featured.data.category) : null;
+
+const websiteLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE_NAME,
+  url: absUrl('/'),
+  description: SITE_DESC,
+  inLanguage: 'en',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${absUrl('/search/')}?q={search_term_string}`,
+    'query-input': 'required name=search_term_string',
+  },
+};
 ---
 
-<Base title={SITE_NAME} description={SITE_DESC} active="home">
+<Base title={SITE_NAME} description={SITE_DESC} active="home" jsonLd={websiteLd}>
   {
     !featured ? (
       <div class="empty">No posts yet. Check back soon.</div>
