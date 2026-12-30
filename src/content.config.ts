@@ -11,6 +11,7 @@ const posts = defineCollection({
     summary: z.string().optional(),
     category: z.enum(['Vulnerabilities', 'Malware', 'Breaches', 'Guides', 'News']).default('News'),
     featured: z.boolean().default(false),
+    image: z.string().optional(),
     tldr: z
       .array(z.object({ label: z.string(), text: z.string() }))
       .optional(),
