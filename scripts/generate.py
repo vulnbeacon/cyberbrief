@@ -4,9 +4,10 @@ For each fresh feed item:
   1. Ask the AI to write a Markdown article using ONLY the source text.
   2. Fact-check: every CVE ID the AI wrote must exist in the source text.
      A mismatch marks the post as status: hold (hidden from the site).
-  3. Write content/posts/<date>-<slug>.md with frontmatter.
+  3. Make a thumbnail (AI image, or a branded SVG card as fallback).
+  4. Write content/posts/<date>-<slug>.md with frontmatter.
 
-Env vars: AI_API_KEY (required), AI_API_URL, AI_MODEL
+Env vars: AI_API_KEY (required), AI_API_URL, AI_MODEL, POLLINATIONS_API_KEY (optional)
 """
 
 import os
@@ -18,6 +19,7 @@ from pathlib import Path
 import requests
 
 from fetch_news import get_new_items
+from make_thumbnail import generate_thumbnail
 from prompts import SYSTEM_PROMPT, build_prompt
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -131,6 +133,14 @@ def main() -> int:
             path = POSTS_DIR / f"{today}-{slugify(headline)}-{n}.md"
             n += 1
 
+        image = None
+        try:
+            image = generate_thumbnail(path.stem, headline, category, summary)
+        except Exception as exc:  # noqa: BLE001 - keep the post even if the image fails
+            print(f"[warn] thumbnail failed for {path.name}: {exc}", file=sys.stderr)
+        if image:
+            print(f"[image] {image}")
+
         frontmatter = (
             "---\n"
             f'title: "{yaml_safe(headline)}"\n'
@@ -138,7 +148,8 @@ def main() -> int:
             f'status: {status}\n'
             f'category: {category}\n'
             f'summary: "{yaml_safe(summary)[:200]}"\n'
-            f"source: \"{item['url']}\"\n"
+            + (f'image: "{image}"\n' if image else "")
+            + f"source: \"{item['url']}\"\n"
             "---\n\n"
         )
         path.write_text(frontmatter + body + "\n", encoding="utf-8")
