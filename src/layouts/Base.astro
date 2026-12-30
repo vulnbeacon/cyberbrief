@@ -1,53 +1,107 @@
 ---
 import '../styles/global.css';
-import { SITE_NAME, SITE_TAGLINE, href } from '../lib/site';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE_NAME, SITE_DESC, BASE, href } from '../lib/site';
 
 interface Props {
   title: string;
   description?: string;
+  active?: string;
 }
 
-const { title, description = SITE_TAGLINE } = Astro.props;
-const path = Astro.url.pathname;
-const isHome = path === href('/') || path === href('') || path === href('/index.html');
-const isAbout = path.startsWith(href('/about'));
+const { title, description = SITE_DESC, active = '' } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-base={BASE}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title === SITE_NAME ? title : `${title} | ${SITE_NAME}`}</title>
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#1D4ED8" />
     <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
     <link rel="alternate" type="application/rss+xml" title={SITE_NAME} href={href('/rss.xml')} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    />
+    <script is:inline>
+      (function () {
+        try {
+          var t = localStorage.getItem('cb-theme');
+          if (t !== 'dark' && t !== 'light') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.dataset.theme = t;
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light';
+        }
+      })();
+    </script>
   </head>
   <body>
-    <header class="site-header">
-      <div class="wrap">
-        <a class="brand" href={href('/')}>
-          <span class="dot"></span>
-          {SITE_NAME}
-        </a>
-        <nav class="nav">
-          <a href={href('/')} class:list={[{ active: isHome }]}>Home</a>
-          <a href={href('/about/')} class:list={[{ active: isAbout }]}>About</a>
-        </nav>
-      </div>
-    </header>
+    <Header active={active} />
 
     <main>
-      <div class="wrap">
-        <slot />
-      </div>
+      <slot />
     </main>
 
-    <footer class="site-footer">
-      <div class="wrap">
-        © {new Date().getFullYear()} {SITE_NAME} · {SITE_TAGLINE}
-      </div>
-    </footer>
+    <Footer />
+
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+
+        // Theme toggle
+        var themeBtn = document.querySelector('.theme-toggle');
+        function syncThemeLabel() {
+          if (!themeBtn) return;
+          var dark = root.dataset.theme === 'dark';
+          themeBtn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+        }
+        syncThemeLabel();
+        if (themeBtn) {
+          themeBtn.addEventListener('click', function () {
+            var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+            root.dataset.theme = next;
+            try {
+              localStorage.setItem('cb-theme', next);
+            } catch (e) {}
+            syncThemeLabel();
+          });
+        }
+
+        // Mobile menu
+        var menuBtn = document.querySelector('.menu-toggle');
+        var menu = document.getElementById('mobile-menu');
+        if (menuBtn && menu) {
+          menuBtn.addEventListener('click', function () {
+            var open = menu.hasAttribute('hidden');
+            if (open) menu.removeAttribute('hidden');
+            else menu.setAttribute('hidden', '');
+            menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+          });
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !menu.hasAttribute('hidden')) {
+              menu.setAttribute('hidden', '');
+              menuBtn.setAttribute('aria-expanded', 'false');
+              menuBtn.setAttribute('aria-label', 'Open menu');
+            }
+          });
+          menu.addEventListener('click', function (e) {
+            if (e.target && e.target.closest('a')) {
+              menu.setAttribute('hidden', '');
+              menuBtn.setAttribute('aria-expanded', 'false');
+            }
+          });
+        }
+      })();
+    </script>
   </body>
 </html>
