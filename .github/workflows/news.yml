@@ -16,6 +16,7 @@ concurrency:
 jobs:
   news:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -32,6 +33,8 @@ jobs:
           AI_API_URL: ${{ secrets.AI_API_URL }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          MAX_ITEMS: "30"
+          THUMBNAIL_AI_LIMIT: "6"
         run: python scripts/generate.py
 
       - name: Open pull request
