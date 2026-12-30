@@ -44,13 +44,28 @@ Repo **Settings → Secrets and variables → Actions → New repository secret*
 | Secret | Value |
 |---|---|
 | `AI_API_KEY` | Your AI API key |
-| `AI_API_URL` | OpenAI-compatible endpoint (optional, default DeepSeek). For AgentRouter use `https://agentrouter.org/v1` |
-| `AI_MODEL` | Model name (optional, default `deepseek-chat`). For AgentRouter use the exact name from your console, for example `deepseek-v4-flash` |
+| `AI_API_URL` | OpenAI-compatible endpoint (optional, default DeepSeek) |
+| `AI_MODEL` | Model name (optional, default `deepseek-chat`) |
 | `POLLINATIONS_API_KEY` | Optional. Skips the free image rate limit (about 1 image per 45 s). The script waits and retries without it. |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token (optional) |
 | `TELEGRAM_CHAT_ID` | Your Telegram chat id (optional) |
 
 Telegram is optional. Without it, the job just skips the message.
+
+**About API providers:** the GitHub Actions runner must be able to reach the
+API. AgentRouter (`agentrouter.org`) puts an Aliyun WAF challenge page in front
+of GitHub's servers, so the script only gets HTML from it. Use a provider that
+works from GitHub instead:
+
+| Provider | `AI_API_URL` | `AI_MODEL` example |
+|---|---|---|
+| Google Gemini (AI Studio key) | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | `gemini-2.5-flash` |
+| Groq | `https://api.groq.com/openai/v1/chat/completions` | `llama-3.3-70b-versatile` |
+| OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | `deepseek/deepseek-chat-v3-0324:free` |
+| DeepSeek (paid) | `https://api.deepseek.com/chat/completions` | `deepseek-chat` |
+
+Base URLs also work: `scripts/generate.py` adds `/chat/completions` when the
+URL ends with a version path like `/v1`.
 
 ### 3. Run it once by hand
 
