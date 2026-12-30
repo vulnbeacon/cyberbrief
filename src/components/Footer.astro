@@ -1,0 +1,19 @@
+---
+import { SITE_NAME, SITE_TAGLINE, href } from '../lib/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p class="footer-brand">{SITE_NAME} · {SITE_TAGLINE}</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href={href('/about/')}>About</a>
+      <a href={href('/contact/')}>Contact</a>
+      <a href={href('/privacy/')}>Privacy</a>
+      <a href={href('/rss.xml')}>RSS</a>
+    </nav>
+  </div>
+  <div class="wrap footer-copy">
+    © {year} {SITE_NAME}. News links to its original source. Not affiliated with any vendor.
+  </div>
+</footer>
