@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vulnbeacon.github.io/cyberbrief/sitemap.xml
