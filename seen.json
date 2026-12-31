@@ -1,6 +1,7 @@
 [
 "https://cybersecuritynews.com/bytedance-ui-tars-vulnerability/",
 "https://cybersecuritynews.com/cacti-zero-day-vulnerability/",
+"https://cybersecuritynews.com/exploited-vmware-papercut-trellix-flaws/",
 "https://cybersecuritynews.com/hackers-breach-cybercrime-forum/",
 "https://cybersecuritynews.com/hackers-hide-malware-servers-2/",
 "https://cybersecuritynews.com/hackers-use-stolen-aws-credentials/",
@@ -17,6 +18,7 @@
 "https://securityaffairs.com/206879/malware/p7-iphone-stealer-hides-c2-servers-inside-nike-facebook-and-telegram-logos.html",
 "https://securityaffairs.com/206902/hacking/two-students-hack-starlink-dishes-without-physical-access.html",
 "https://securityaffairs.com/206911/cyber-crime/cybercrime-in-2026-an-industry-that-keeps-breaking-records.html",
+"https://securityaffairs.com/206926/cyber-crime/wyoming-declares-cyber-emergency-after-wave-of-attacks-on-state-systems.html",
 "https://thehackernews.com/2026/12/cisa-flags-4-actively-exploited-flaws.html",
 "https://thehackernews.com/2026/12/hacker-exploits-critical-citrix.html",
 "https://thehackernews.com/2026/12/new-bunkerbuster-linux-kernel-flaw-lets.html",
@@ -30,7 +32,9 @@
 "https://www.bleepingcomputer.com/news/security/papercut-patches-seven-flaws-exploited-in-zero-day-attacks/",
 "https://www.cisa.gov/news-events/alerts/2026/12/29/cisa-adds-four-known-exploited-vulnerabilities-catalog",
 "https://www.darkreading.com/cyber-risk/africa-latin-america-cyber-risks-digital-transformation",
+"https://www.securityweek.com/in-other-news-anthropic-foils-cyberattacks-100k-starlink-hack-linux-backdoor/",
 "https://www.securityweek.com/oscar-health-data-breach-impacts-8-1-million-people/",
 "https://www.securityweek.com/papercut-rolls-out-patches-for-exploited-zero-days/",
+"https://www.securityweek.com/third-vmware-vcenter-flaw-flagged-as-exploited-in-two-months/",
 "https://www.securityweek.com/wyoming-becomes-fourth-state-to-declare-cyber-emergency-in-december/"
 ]
